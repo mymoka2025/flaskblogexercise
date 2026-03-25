@@ -6,6 +6,22 @@ __pycache__/
 # C extensions
 *.so
 
+# Flask / local database
+*.db
+instance/
+
+# Environment variables
+.env
+
+# Virtual environment (if local)
+venv/
+
+# Mac/Windows junk (optional but safe)
+.DS_Store
+Thumbs.db
+
+*.zip
+
 # Distribution / packaging
 .Python
 build/

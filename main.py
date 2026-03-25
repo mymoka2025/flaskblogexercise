@@ -1,4 +1,5 @@
 from datetime import date
+
 from flask import Flask, abort, render_template, redirect, url_for, flash
 from flask_bootstrap import Bootstrap5
 from flask_ckeditor import CKEditor
@@ -14,9 +15,14 @@ from forms import CreatePostForm, RegisterForm, LoginForm, CommentForm
 from functools import wraps
 from flask import abort
 from flask_gravatar import Gravatar
+from flask import request, redirect, url_for
+from flask_login import current_user
+from flask import render_template
+import plotly.express as px
+import pandas as pd
+from flask import render_template
 
 app = Flask(__name__)
-
 
 app.config['SECRET_KEY'] = '8BYkEfBA6O6donzWlSihBXox7C0sKR6b'
 ckeditor = CKEditor(app)
@@ -26,12 +32,17 @@ Bootstrap5(app)
 login_manager = LoginManager()
 login_manager.init_app(app)
 
+
 # CREATE DATABASE
 class Base(DeclarativeBase):
     pass
+
+
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///posts.db'
 db = SQLAlchemy(model_class=Base)
 db.init_app(app)
+
+date_created = db.Column(db.Date, default=date.today)
 
 # For adding profile images to the comment section
 gravatar = Gravatar(app,
@@ -43,6 +54,7 @@ gravatar = Gravatar(app,
                     use_ssl=False,
                     base_url=None)
 
+
 class User(UserMixin, db.Model):
     __tablename__ = "users"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -51,6 +63,7 @@ class User(UserMixin, db.Model):
     name: Mapped[str] = mapped_column(String(100))
     posts = relationship("BlogPost", back_populates="author")
     comments = relationship("Comment", back_populates="comment_author")
+    messages = db.relationship("Message", backref="user", lazy=True)
 
 
 class BlogPost(db.Model):
@@ -80,6 +93,16 @@ class Comment(db.Model):
     text: Mapped[str] = mapped_column(Text, nullable=False)
 
 
+class Message(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
+    name = db.Column(db.String(100), nullable=False)
+    email = db.Column(db.String(120), nullable=False)
+    # phone = db.Column(db.String(50), nullable=True)
+    message = db.Column(db.Text, nullable=False)
+    date_created = db.Column(db.Date, default=date.today)
+
+
 with app.app_context():
     db.create_all()
 
@@ -87,11 +110,12 @@ with app.app_context():
 def admin_only(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
-        #If id is not 1 then return abort with 403 error
-        if current_user.id !=1:
+        # If id is not 1 then return abort with 403 error
+        if current_user.id != 1:
             return abort(403)
-        #Otherwise continue with the route function
+        # Otherwise continue with the route function
         return f(*args, **kwargs)
+
     return decorated_function
 
 
@@ -106,53 +130,55 @@ def register():
         result = db.session.execute(db.select(User).where(User.email == form.email.data))
         user = result.scalar()
         if user:
-            #user already exist
+            # user already exist
             flash("You've already signed up with that email, log in instead!")
             return redirect(url_for('login'))
-        #setup hash
+        # setup hash
         hash_and_salted_password = generate_password_hash(
             form.password.data,
             method='pbkdf2:sha256',
             salt_length=8)
-        #create new user and assign hash to it
+        # create new user and assign hash to it
         new_user = User(
             email=form.email.data,
             name=form.name.data,
-            password = hash_and_salted_password,)
+            password=hash_and_salted_password, )
         db.session.add(new_user)
         db.session.commit()
         # This line will authenticate the user with Flask-Login
         login_user(new_user)
         return redirect(url_for('get_all_posts'))
 
-    return render_template("register.html",form=form, current_user = current_user)
+    return render_template("register.html", form=form, current_user=current_user)
 
 
 @login_manager.user_loader
 def load_user(user_id):
     return db.session.get(User, int(user_id))
 
-@app.route('/login',methods=["GET", "POST"])
+
+@app.route('/login', methods=["GET", "POST"])
 def login():
-    form=LoginForm()
+    form = LoginForm()
     if form.validate_on_submit():
         # email = form.email.data
         password = form.password.data
         result = db.session.execute(db.select(User).where(User.email == form.email.data))
         user = result.scalar()
-        #if email doesn't exist
+        # if email doesn't exist
         if not user:
             flash("That email does not exist, please try again.")
             return redirect(url_for('login'))
-        #password incorrect
+        # password incorrect
         elif not check_password_hash(user.password, password):
             flash('Login Unsuccessful. Please check your password.')
             return redirect(url_for('login'))
-        #else all is good and confirmed.  Log user in.
+        # else all is good and confirmed.  Log user in.
         else:
             login_user(user)
             return redirect(url_for('get_all_posts'))
-    return render_template("login.html",form=form, current_user=current_user)
+    return render_template("login.html", form=form, current_user=current_user)
+
 
 @app.route('/logout')
 def logout():
@@ -160,10 +186,11 @@ def logout():
     return redirect(url_for('get_all_posts'))
 
 
-
 @app.route('/')
 def get_all_posts():
-    result = db.session.execute(db.select(BlogPost))
+    result = db.session.execute(
+        db.select(BlogPost).order_by(BlogPost.date.desc())
+    )
     posts = result.scalars().all()
     return render_template("index.html", all_posts=posts, current_user=current_user)
 
@@ -175,7 +202,6 @@ def show_post(post_id):
     comment_form = CommentForm()
 
     if comment_form.validate_on_submit():
-
         new_comment = Comment(
             text=comment_form.comment_text.data,
             comment_author=current_user,
@@ -185,9 +211,10 @@ def show_post(post_id):
         db.session.commit()
         return redirect(url_for("show_post", post_id=post_id))
 
-    return render_template("post.html",post=requested_post,current_user=current_user,form=comment_form)
+    return render_template("post.html", post=requested_post, current_user=current_user, form=comment_form)
 
-#Use a decorator so only an admin user can create a new post
+
+# Use a decorator so only an admin user can create a new post
 @app.route("/new-post", methods=["GET", "POST"])
 @admin_only
 def add_new_post():
@@ -204,10 +231,10 @@ def add_new_post():
         db.session.add(new_post)
         db.session.commit()
         return redirect(url_for("get_all_posts"))
-    return render_template("make-post.html", form=form,current_user=current_user)
+    return render_template("make-post.html", form=form, current_user=current_user)
 
 
-#Use a decorator so only an admin user can edit a post
+# Use a decorator so only an admin user can edit a post
 @app.route("/edit-post/<int:post_id>", methods=["GET", "POST"])
 @admin_only
 def edit_post(post_id):
@@ -227,7 +254,7 @@ def edit_post(post_id):
         post.body = edit_form.body.data
         db.session.commit()
         return redirect(url_for("show_post", post_id=post.id))
-    return render_template("make-post.html", form=edit_form, is_edit=True,current_user=current_user)
+    return render_template("make-post.html", form=edit_form, is_edit=True, current_user=current_user)
 
 
 # TODO: Use a decorator so only an admin user can delete a post
@@ -242,13 +269,85 @@ def delete_post(post_id):
 
 @app.route("/about")
 def about():
-    return render_template("about.html",current_user=current_user)
+    return render_template("about.html", current_user=current_user)
 
 
-@app.route("/contact")
+@app.route("/contact", methods=["GET", "POST"])
 def contact():
-    return render_template("contact.html",current_user=current_user)
+    if request.method == "POST":
+        new_message = Message(
+            user_id=current_user.id if current_user.is_authenticated else None,
+            name=request.form.get("name"),
+            email=request.form.get("email"),
+            # phone=request.form.get("phone"),
+            message=request.form.get("message")
+        )
 
+        db.session.add(new_message)
+        db.session.commit()
+
+        flash("Message sent successfully!")
+        return redirect(url_for("contact"))
+
+    return render_template("contact.html", current_user=current_user)
+
+
+@app.route("/resume")
+def resume():
+    return render_template("resume.html", current_user=current_user)
+
+
+@app.route("/messages")
+def messages():
+    all_messages = db.session.execute(db.select(Message)).scalars().all()
+    return render_template("messages.html", messages=all_messages)
+
+
+@app.route("/messages")
+@admin_only
+def view_messages():
+    all_messages = db.session.execute(db.select(Message)).scalars().all()
+    return render_template("messages.html", messages=all_messages)
+
+
+@app.route("/insights")
+def insights():
+    df = pd.read_csv("https://raw.githubusercontent.com/plotly/datasets/master/gapminderDataFiveYear.csv")
+
+    fig = px.line(
+        df,
+        x="year",
+        y="lifeExp",
+        color="continent",
+        line_group="country",
+        hover_name="country",
+        line_shape="spline",
+        render_mode="svg",
+
+        color_discrete_map={
+            "Asia": "red",
+            "Europe": "green",
+            "Africa": "orange",
+            "Americas": "blue",
+            "Oceania": "purple"
+        }
+
+    )
+
+    fig.update_xaxes(constrain='domain')
+    fig.update_yaxes(constrain='domain')
+
+    fig.update_traces(opacity=0.25)
+
+    fig.for_each_trace(lambda trace: trace.update(
+        opacity=1,
+        line=dict(width=4, color="red")
+    ) if "Cambodia" in trace.hovertemplate else ())
+
+    fig.update_layout(showlegend=False)
+    plot_div = fig.to_html(full_html=False, config={"responsive": True})
+
+    return render_template("insights.html", plot_div=plot_div)
 
 if __name__ == "__main__":
     app.run(debug=True, port=5002)

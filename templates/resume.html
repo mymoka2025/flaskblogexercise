@@ -1,0 +1,124 @@
+{% include "header.html" %}
+
+<header class="masthead" style="background-image: url('{{ url_for('static', filename='assets/img/cover_2.png') }}')">
+  <div class="container position-relative px-4 px-lg-5">
+    <div class="row gx-4 gx-lg-5 justify-content-center">
+      <div class="col-md-10 col-lg-8 col-xl-7">
+        <div class="page-heading">
+          <h1>Resume</h1>
+          <span class="subheading">Professional experience, skills, and credentials</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="mb-4">
+  <div class="container px-4 px-lg-5">
+    <div class="row gx-4 gx-lg-5 justify-content-center">
+            <div class="col-12 col-lg-10 col-xl-10">
+
+        <section class="mb-5">
+          <h2>Sopaul Jauck</h2>
+          <p>
+            Beaverton, Oregon |  pugslove52025@gmail.com
+          </p>
+          <p>
+            <strong>Senior Data Analyst • Business Intelligence Leader • Power BI / Tableau / SQL / Python</strong>
+          </p>
+        </section>
+
+        <section class="mb-5">
+          <h3>Professional Summary</h3>
+          <p>
+            Seasoned Data &amp; Analytics Leader with 10+ years delivering high-impact dashboards,
+            automated reporting, and enterprise analytics that drive confident decision-making.
+            Strength in Power BI, Tableau, SQL, and data modeling, with a proven ability to transform
+            complex initiatives into scalable solutions while partnering closely with stakeholders
+            and executive leaders.
+          </p>
+        </section>
+
+        <section class="mb-5">
+          <h3>Core Technologies</h3>
+          <p>
+            Tableau, Power BI, SQL, Python, Databases (Oracle, Akcelerant, Salesforce), Snowflake,
+            Azure SQL, Alteryx, KPI &amp; Performance Dashboards, Reports, and Visualizations,
+            Python automation, REST API integration, and web data extraction using Selenium.
+          </p>
+        </section>
+
+        <section class="mb-5">
+          <h3>Professional Experience</h3>
+
+          <h4>Portfolio Analyst – Independent</h4>
+          <p><em>Sept 2024 – Present</em></p>
+          <ul>
+            <li>Designed and implemented Power BI and Tableau dashboards to monitor portfolio performance, volatility, sector exposure, and momentum signals, enabling faster and more informed trading decisions.</li>
+            <li>Expanding technical capabilities through hands-on Python development for financial data analysis and automation. Leveraging Selenium for automated web data extraction, integrating REST APIs for market data ingestion, and using SQLAlchemy for database modeling and persistence to support trading analytics and portfolio intelligence.</li>
+            <li>Scaled a self-managed investment portfolio from $100K to nearly $900K (+747%) using disciplined data analytics, quantitative modeling, and technical trend analysis. Applied statistical analysis and market pattern recognition to identify high-probability trading opportunities in AI-driven technology sectors.</li>
+          </ul>
+
+          <h4>Senior Power BI Developer / Analyst — FCTG</h4>
+          <p><em>Oct 2023 – Aug 2024</em></p>
+          <ul>
+            <li>Designed Power BI dashboards that unified fragmented reporting systems, giving VPs and leaders real-time visibility into sales, inventory, and operational performance.</li>
+            <li>Implemented Row-Level Security (RLS) to securely scale analytics across multiple business units.</li>
+            <li>Improved BI efficiency by optimizing SQL models, refining data pipelines, and enhancing report performance.</li>
+            <li>Elevated analytics maturity across the company through targeted mentoring and team training.</li>
+            <li>Led high-visibility BI initiatives previously stalled, resolving technical gaps and delivering solutions no one else had been able to complete.</li>
+          </ul>
+
+          <h4>IT Reporting Manager — Columbia Distributing</h4>
+          <p><em>Mar 2023 – Sep 2023</em></p>
+          <ul>
+            <li>Directed the delivery of automated financial reporting (P&amp;L, balance sheets, cash flow, production metrics), reducing manual reporting by 30+ hours per month.</li>
+            <li>Built Power BI dashboards that strengthened executive insight into operational and financial performance.</li>
+            <li>Improved data pipelines and QA processes, increasing trust and accuracy across departments.</li>
+            <li>Mentored analysts in BI logic, requirements gathering, data modeling, and troubleshooting.</li>
+            <li>Took ownership of complex reporting challenges — especially legacy financial workflows — that prior teams were unable to automate or standardize.</li>
+          </ul>
+
+          <h4>Senior Data Analyst / Manager — Corpay</h4>
+          <p><em>Jul 2022 – Mar 2023</em></p>
+          <ul>
+            <li>Directed analytics initiatives supporting product, marketing, and operational strategy.</li>
+            <li>Built KPIs and dashboards clarifying spending trends, customer behavior, and conversion drivers.</li>
+            <li>Identified and resolved major data integrity issues, restoring confidence in reporting and decision-making.</li>
+            <li>Coached analysts on BI architecture, data validation, and dashboard development.</li>
+            <li>Collaborated closely with key stakeholders and SMEs to translate complex business questions into clear, actionable insights.</li>
+          </ul>
+
+          <h4>Senior Data / Business Intelligence Analyst — First Tech</h4>
+          <p><em>Sep 2014 – Jun 2022</em></p>
+          <ul>
+            <li>Architected and maintained 100+ enterprise BI dashboards analyzing loan performance, delinquency patterns, credit-risk indicators, operational KPIs, and workforce productivity using Power BI, Tableau, SQL, and advanced data modeling techniques.</li>
+            <li>Designed and implemented end-to-end analytics for the loan lifecycle, including approval/denial modeling, credit pull monitoring, pipeline segmentation, aging analysis, and operational throughput tracking.</li>
+            <li>Developed automated data pipelines and reporting workflows using SQL, Alteryx, Tableau, and Python, eliminating manual reporting processes and saving 30+ hours per month in operational overhead.</li>
+            <li>Led complex data recovery and analytics modernization initiatives, reconstructing reporting solutions from fragmented or poorly documented data sources where ownership and lineage were unclear.</li>
+            <li>Performed large-scale data cleansing, validation, and transformation across enterprise datasets, improving reliability of analytics used by 300+ operational and executive stakeholders.</li>
+          </ul>
+        </section>
+
+        <section class="mb-5">
+          <h3>Education &amp; Certifications</h3>
+          <ul>
+            <li>Triple bachelor’s degrees — Mathematics, Networking, and Security</li>
+            <li>Tableau Desktop Certified</li>
+            <li>Certified Scrum Master (SCM)</li>
+            <li>Certified Scrum Product Owner (CSPO)</li>
+          </ul>
+        </section>
+
+        <section class="mb-5">
+          <a href="{{ url_for('static', filename='files/sopauljauckresume.pdf') }}" class="btn btn-primary" target="_blank">
+            Download PDF Resume
+          </a>
+        </section>
+
+      </div>
+    </div>
+  </div>
+</main>
+
+{% include "footer.html" %}

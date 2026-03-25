@@ -57,7 +57,7 @@
   --bs-font-sans-serif: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
   --bs-font-monospace: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
   --bs-gradient: linear-gradient(180deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0));
-  --bs-body-font-family: Lora, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
+  --bs-body-font-family: Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
   --bs-body-font-size: 1rem;
   --bs-body-font-weight: 400;
   --bs-body-line-height: 1.5;
@@ -5377,7 +5377,7 @@ textarea.form-control-lg {
   z-index: var(--bs-popover-zindex);
   display: block;
   max-width: var(--bs-popover-max-width);
-  font-family: "Lora", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
   font-style: normal;
   font-weight: 400;
   line-height: 1.5;
@@ -10736,8 +10736,8 @@ header.masthead .post-heading .meta a {
 }
 @media (min-width: 992px) {
   header.masthead {
-    padding-top: 12.5rem;
-    padding-bottom: 12.5rem;
+    padding-top: 5rem;
+    padding-bottom: 5rem;
   }
   header.masthead .page-heading h1, header.masthead .page-heading .h1,
   header.masthead .site-heading h1,
@@ -10853,3 +10853,88 @@ header.masthead .post-heading .meta a {
   color: #ee6f57;
   text-align: center;
 }
+
+
+
+.insight-grid {
+    display: grid;
+    grid-template-columns: 0.6fr 1.5fr 1.5fr 1.5fr 0.5fr 1.4fr 0.6fr;
+    align-items: start;
+    gap: 20px;
+    padding: 40px 0;
+}
+
+/* Chart spans columns 2–4 */
+.insight-chart {
+    grid-column: 2 / 5;
+}
+
+/* Legend column */
+
+.insight-legend {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;  /* 🔥 THIS is the key */
+    height: 100%;
+    opacity: 0.85;
+}
+
+/* Text column */
+.insight-text h5 {
+    grid-column: 6 / 7;
+    margin-top: 0;
+}
+
+/* Chart sizing */
+.plot-wrapper {
+    width: 100%;
+}
+
+.plot-wrapper > div {
+    width: 100% !important;
+    margin: 0 !important;
+}
+
+.insight-legend ul {
+    list-style: none;
+    padding: 0;
+}
+
+.insight-legend li {
+    margin-bottom: 10px;
+    display: flex;
+    align-items: left;
+}
+
+.insight-legend {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    transform: translateY(20px);
+}
+
+.insight-legend ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.insight-legend li {
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.legend-line {
+    display: inline-block;
+    width: 20px;
+    height: 3px;
+    flex-shrink: 0;
+}
+
+.legend-line.asia { background-color: red; }
+.legend-line.europe { background-color: green; }
+.legend-line.africa { background-color: orange; }
+.legend-line.americas { background-color: blue; }
+.legend-line.oceania { background-color: purple; }

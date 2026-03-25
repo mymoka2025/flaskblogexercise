@@ -1,0 +1,9 @@
+<h2>Messages</h2>
+
+{% for msg in messages %}
+<div style="margin-bottom:20px; border:1px solid #ddd; padding:15px; border-radius:5px;">
+  <strong>{{ msg.name }}</strong><br>
+  <small>{{ msg.email }}</small>
+  <p>{{ msg.message }}</p>
+</div>
+{% endfor %}
