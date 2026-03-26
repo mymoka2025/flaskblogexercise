@@ -22,7 +22,7 @@
         <!-- Chart -->
         <div class="insight-chart">
             <h2 class="insight-title">World Life Expectancy</h2>
-
+            <p class="insight-subtitle">{{ subtitle }}</p>
             <div class="plot-wrapper">
                 {{ plot_div | safe }}
             </div>
@@ -49,15 +49,22 @@
             </p>
 
             <p>
-                At its lowest point, life expectancy dropped to approximately 31 years — significantly below global trends.
+                At its lowest point, life expectancy dropped to approximately 31 years — significantly below global
+                trends.
             </p>
 
             <p>
                 This deviation reflects the extreme conditions during that period compared to the rest of the world.
+            <p>
+                <a href="/insights?mode=Data">Before</a>
+                and
+                <a href="/insights?mode=Data_Clean">After</a>
+                Data Cleansed
             </p>
         </div>
 
     </section>
+
 </main>
 
 {% include "footer.html" %}

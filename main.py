@@ -214,6 +214,10 @@ def get_life_expectancy_data():
     df = df.dropna(subset=["lifeExp", "year"])
     df = df[df["iso3"] != ""]
 
+    df["Data_Quality"] = "Clean"
+    df.loc[df["lifeExp"] <= 20, "Data_Quality"] = "Not_Clean"
+
+
     return df
 
 
@@ -427,20 +431,29 @@ def view_messages():
 def insights():
     df = get_life_expectancy_data()
 
-    # 👉 THIS is where your new logic goes
-    df["continent"] = df["country"].apply(get_continent)
-    df = df[df["continent"].notna()]
+    mode = request.args.get("mode", "Data")
 
-    # 👉 Back to Plotly Express (NOT go.Figure)
+    if mode == "Data_Clean":
+        active_df = df[df["Data_Quality"] == "Clean"].copy()
+        label = "Data_Clean"
+        subtitle = "Cleaned Data (After Cleansing)"
+    else:
+        active_df = df.copy()
+        label = "Data"
+        subtitle = "Raw Data (Before Cleansing)"
+
+    active_df["continent"] = active_df["country"].apply(get_continent)
+    active_df = active_df[active_df["continent"].notna()]
+
     fig = px.line(
-        df,
+        active_df,
         x="year",
         y="lifeExp",
         color="continent",
         line_group="country",
         hover_name="country",
         line_shape="spline",
-
+        render_mode="svg",
         color_discrete_map={
             "Asia": "red",
             "Europe": "green",
@@ -450,10 +463,11 @@ def insights():
         }
     )
 
-    # fade all lines
+    fig.update_xaxes(constrain='domain')
+    fig.update_yaxes(constrain='domain')
+
     fig.update_traces(opacity=0.25)
 
-    # highlight Cambodia
     fig.for_each_trace(lambda trace: trace.update(
         opacity=1,
         line=dict(width=4, color="red")
@@ -463,8 +477,13 @@ def insights():
 
     plot_div = fig.to_html(full_html=False, config={"responsive": True})
 
-    return render_template("insights.html", plot_div=plot_div)
-
+    return render_template(
+        "insights.html",
+        plot_div=plot_div,
+        label=label,
+        mode=mode,
+        subtitle=subtitle
+    )
 
 if __name__ == "__main__":
     app.run(debug=True, port=5002)
