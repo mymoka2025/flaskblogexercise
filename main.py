@@ -18,8 +18,10 @@ from flask import request, redirect, url_for
 from flask_login import current_user
 from flask import render_template
 import plotly.express as px
+import plotly.graph_objects as go
 import pandas as pd
 from flask import render_template
+import requests
 
 app = Flask(__name__)
 
@@ -117,20 +119,118 @@ def admin_only(f):
 
     return decorated_function
 
-if __name__ == "__main__":
-    import requests
+"""-----------------"""
+with app.app_context():
+    db.create_all()
 
+
+def admin_only(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if current_user.id != 1:
+            return abort(403)
+        return f(*args, **kwargs)
+    return decorated_function
+
+
+africa_countries = [
+    "Algeria", "Angola", "Benin", "Botswana", "Burkina Faso",
+    "Burundi", "Cameroon", "Cape Verde", "Central African Republic",
+    "Chad", "Comoros", "Congo, Dem. Rep.", "Congo, Rep.",
+    "Cote d'Ivoire", "Djibouti", "Egypt", "Equatorial Guinea",
+    "Eritrea", "Eswatini", "Ethiopia", "Gabon", "Gambia",
+    "Ghana", "Guinea", "Guinea-Bissau", "Kenya", "Lesotho",
+    "Liberia", "Libya", "Madagascar", "Malawi", "Mali",
+    "Mauritania", "Mauritius", "Morocco", "Mozambique",
+    "Namibia", "Niger", "Nigeria", "Rwanda", "Sao Tome and Principe",
+    "Senegal", "Seychelles", "Sierra Leone", "Somalia",
+    "South Africa", "South Sudan", "Sudan", "Tanzania",
+    "Togo", "Tunisia", "Uganda", "Zambia", "Zimbabwe"
+]
+
+asia_countries = [
+    "Afghanistan", "Armenia", "Azerbaijan", "Bahrain", "Bangladesh",
+    "Bhutan", "Brunei Darussalam", "Cambodia", "China", "Cyprus",
+    "Georgia", "India", "Indonesia", "Iran, Islamic Rep.", "Iraq",
+    "Israel", "Japan", "Jordan", "Kazakhstan", "Korea, Dem. People’s Rep.",
+    "Korea, Rep.", "Kuwait", "Kyrgyz Republic", "Lao PDR", "Lebanon",
+    "Malaysia", "Maldives", "Mongolia", "Myanmar", "Nepal", "Oman",
+    "Pakistan", "Philippines", "Qatar", "Saudi Arabia", "Singapore",
+    "Sri Lanka", "Syrian Arab Republic", "Tajikistan", "Thailand",
+    "Timor-Leste", "Turkiye", "Turkmenistan", "United Arab Emirates",
+    "Uzbekistan", "Viet Nam", "West Bank and Gaza", "Yemen, Rep."
+]
+
+europe_countries = [
+    "Albania", "Andorra", "Austria", "Belarus", "Belgium",
+    "Bosnia and Herzegovina", "Bulgaria", "Croatia", "Czechia",
+    "Denmark", "Estonia", "Finland", "France", "Germany",
+    "Greece", "Hungary", "Iceland", "Ireland", "Italy",
+    "Kosovo", "Latvia", "Liechtenstein", "Lithuania", "Luxembourg",
+    "Malta", "Moldova", "Monaco", "Montenegro", "Netherlands",
+    "North Macedonia", "Norway", "Poland", "Portugal", "Romania",
+    "San Marino", "Serbia", "Slovak Republic", "Slovenia", "Spain",
+    "Sweden", "Switzerland", "Ukraine", "United Kingdom"
+]
+
+americas_countries = [
+    "Antigua and Barbuda", "Argentina", "Bahamas", "Barbados",
+    "Belize", "Bolivia", "Brazil", "Canada", "Chile", "Colombia",
+    "Costa Rica", "Cuba", "Dominica", "Dominican Republic",
+    "Ecuador", "El Salvador", "Grenada", "Guatemala", "Guyana",
+    "Haiti", "Honduras", "Jamaica", "Mexico", "Nicaragua",
+    "Panama", "Paraguay", "Peru", "St. Kitts and Nevis",
+    "St. Lucia", "St. Vincent and the Grenadines",
+    "Suriname", "Trinidad and Tobago", "United States", "Uruguay",
+    "Venezuela, RB"
+]
+
+oceania_countries = [
+    "Australia", "Fiji", "Kiribati", "Marshall Islands",
+    "Micronesia, Fed. Sts.", "Nauru", "New Zealand",
+    "Palau", "Papua New Guinea", "Samoa",
+    "Solomon Islands", "Tonga", "Tuvalu", "Vanuatu"
+]
+
+def get_life_expectancy_data():
     url = "https://api.worldbank.org/v2/country/all/indicator/SP.DYN.LE00.IN?format=json&per_page=20000"
 
     response = requests.get(url)
     response.raise_for_status()
-
     data = response.json()
 
-    print(type(data))
-    print(len(data))
-    print(data[1][0])  # first record
+    records = data[1]
 
+    rows = []
+    for item in records:
+        rows.append({
+            "country": item["country"]["value"],
+            "iso3": item["countryiso3code"],
+            "year": int(item["date"]) if item["date"] else None,
+            "lifeExp": item["value"]
+        })
+
+    df = pd.DataFrame(rows)
+    df = df.dropna(subset=["lifeExp", "year"])
+    df = df[df["iso3"] != ""]
+
+    return df
+
+
+def get_continent(country):
+    if country in africa_countries:
+        return "Africa"
+    elif country in asia_countries:
+        return "Asia"
+    elif country in europe_countries:
+        return "Europe"
+    elif country in americas_countries:
+        return "Americas"
+    elif country in oceania_countries:
+        return "Oceania"
+    else:
+        return None
+"""-----------------"""
 
 
 # TODOcomplete: Use Werkzeug to hash the user's password when creating a new user.
@@ -323,11 +423,15 @@ def view_messages():
     all_messages = db.session.execute(db.select(Message)).scalars().all()
     return render_template("messages.html", messages=all_messages)
 
-
 @app.route("/insights")
 def insights():
-    df = pd.read_csv("https://raw.githubusercontent.com/plotly/datasets/master/gapminderDataFiveYear.csv")
+    df = get_life_expectancy_data()
 
+    # 👉 THIS is where your new logic goes
+    df["continent"] = df["country"].apply(get_continent)
+    df = df[df["continent"].notna()]
+
+    # 👉 Back to Plotly Express (NOT go.Figure)
     fig = px.line(
         df,
         x="year",
@@ -336,7 +440,6 @@ def insights():
         line_group="country",
         hover_name="country",
         line_shape="spline",
-        render_mode="svg",
 
         color_discrete_map={
             "Asia": "red",
@@ -345,23 +448,23 @@ def insights():
             "Americas": "blue",
             "Oceania": "purple"
         }
-
     )
 
-    fig.update_xaxes(constrain='domain')
-    fig.update_yaxes(constrain='domain')
-
+    # fade all lines
     fig.update_traces(opacity=0.25)
 
+    # highlight Cambodia
     fig.for_each_trace(lambda trace: trace.update(
         opacity=1,
         line=dict(width=4, color="red")
     ) if "Cambodia" in trace.hovertemplate else ())
 
     fig.update_layout(showlegend=False)
+
     plot_div = fig.to_html(full_html=False, config={"responsive": True})
 
     return render_template("insights.html", plot_div=plot_div)
+
 
 if __name__ == "__main__":
     app.run(debug=True, port=5002)
