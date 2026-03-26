@@ -1,5 +1,4 @@
 from datetime import date
-
 from flask import Flask, abort, render_template, redirect, url_for, flash
 from flask_bootstrap import Bootstrap5
 from flask_ckeditor import CKEditor
@@ -117,6 +116,21 @@ def admin_only(f):
         return f(*args, **kwargs)
 
     return decorated_function
+
+if __name__ == "__main__":
+    import requests
+
+    url = "https://api.worldbank.org/v2/country/all/indicator/SP.DYN.LE00.IN?format=json&per_page=20000"
+
+    response = requests.get(url)
+    response.raise_for_status()
+
+    data = response.json()
+
+    print(type(data))
+    print(len(data))
+    print(data[1][0])  # first record
+
 
 
 # TODOcomplete: Use Werkzeug to hash the user's password when creating a new user.
