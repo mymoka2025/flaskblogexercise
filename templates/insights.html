@@ -27,7 +27,6 @@
                 {{ plot_div | safe }}
             </div>
         </div>
-
         <!-- Legend -->
         <div class="insight-legend">
             <h5>Legend</h5>
@@ -44,27 +43,53 @@
         <div class="insight-text">
             <h4>Beyond The Analysis</h4>
 
-            <p>
-                Cambodia experienced one of the most severe declines in life expectancy during the late 1970s.
-            </p>
+            <p>In regards to Cambodia's 1970s result and my birth period. UN and World Bank estimates dropped to as low
+                as 12 to 18 years between 1975 and 1978. This
+                wasn't a "data error" or a "glitch." </p>
+            <p>It was the result of the Khmer Rouge regime, during which: Approximately 1.5 to 2 million people died
+                (about 25% of the population) from execution, starvation, and disease. </p>
+            <p>Infant mortality skyrocketed, which heavily weights life
+                expectancy calculations. The birth rate nearly flatlined.</p>
 
-            <p>
-                At its lowest point, life expectancy dropped to approximately 31 years — significantly below global
-                trends.
-            </p>
-
-            <p>
-                This deviation reflects the extreme conditions during that period compared to the rest of the world.
-            <p>
-                <a href="/insights?mode=Data">Before</a>
-                and
-                <a href="/insights?mode=Data_Clean">After</a>
-                Data Cleansed
+            <a href="/insights?mode=Data">Unfiltered</a>
+            and
+            <a href="/insights?mode=Data_Clean">Filtered</a>
+            Data Results
             </p>
         </div>
 
     </section>
 
+    <section class="insight-grid">
+
+        <!-- Spacer -->
+        <div></div>
+
+        <!-- Chart -->
+        <div class="insight-chart">
+            <h2 class="insight-title">Homelessness by State</h2>
+            <p class="insight-subtitle"><a href="https://www.hudexchange.info/">Source: HUD – Point-in-Time Homelessness Data</a> </p>
+            <div class="plot-wrapper">
+                {{ homeless_plot_div | safe }}
+            </div>
+        </div>
+        <!-- Legend -->
+        <div class="insight-legend"></div>
+
+        <!-- Insight -->
+        <div class="insight-text">
+            <p>
+                Top 10 states with highest current homelessness are highlighted.
+                All other states appear in gray for context.
+            </p>
+
+            <p>The sharp dip around 2020–2021 is quickly reversed, suggesting a temporary disruption rather than a lasting change in the overall trend.  </p>
+        </div>
+
+    </section>
+
+
 </main>
+
 
 {% include "footer.html" %}

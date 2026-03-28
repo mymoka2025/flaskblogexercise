@@ -22,6 +22,7 @@ import plotly.graph_objects as go
 import pandas as pd
 from flask import render_template
 import requests
+import os
 
 app = Flask(__name__)
 
@@ -211,12 +212,24 @@ def get_life_expectancy_data():
         })
 
     df = pd.DataFrame(rows)
+
+    # Convert to numeric (handles strings / bad values)
+    df["lifeExp"] = pd.to_numeric(df["lifeExp"], errors="coerce")
+    df["year"] = pd.to_numeric(df["year"], errors="coerce")
+
+    # Remove missing required values
     df = df.dropna(subset=["lifeExp", "year"])
     df = df[df["iso3"] != ""]
 
-    df["Data_Quality"] = "Clean"
-    df.loc[df["lifeExp"] <= 20, "Data_Quality"] = "Not_Clean"
+    # Keep only realistic ranges
+    df = df[(df["lifeExp"] > 0) & (df["lifeExp"] < 120)]
+    df = df[(df["year"] >= 1900) & (df["year"] <= 2100)]
 
+    # Remove duplicate records
+    df = df.drop_duplicates()
+
+    # Final label (everything that remains is valid)
+    df["Data_Quality"] = "Clean"
 
     return df
 
@@ -427,6 +440,44 @@ def view_messages():
     all_messages = db.session.execute(db.select(Message)).scalars().all()
     return render_template("messages.html", messages=all_messages)
 
+def load_homeless_data():
+    file_path = os.path.join(app.root_path, "static", "files", "2007-2024-PIT-Counts-by-State.xlsb")
+
+    data = pd.read_excel(file_path, sheet_name=None, engine="pyxlsb")
+    df_list = []
+
+    for year, sheet in data.items():
+        if year.isdigit():
+            sheet.columns = sheet.columns.str.strip()
+
+            temp = sheet[[
+                "State",
+                "Overall Homeless",
+                "Sheltered Total Homeless Individuals"
+            ]].copy()
+
+            temp = temp.rename(columns={
+                "Sheltered Total Homeless Individuals": "Sheltered Total"
+            })
+
+            temp["Year"] = int(year)
+            df_list.append(temp)
+
+    df_all = pd.concat(df_list, ignore_index=True)
+    df_all = df_all[df_all["State"] != "Total"]
+
+    df_all["Overall Homeless"] = pd.to_numeric(df_all["Overall Homeless"], errors="coerce")
+    df_all["Sheltered Total"] = pd.to_numeric(df_all["Sheltered Total"], errors="coerce")
+
+    df_all = df_all.dropna().reset_index(drop=True)
+
+    df_all["Overall Homeless"] = df_all["Overall Homeless"].astype("int64")
+    df_all["Sheltered Total"] = df_all["Sheltered Total"].astype("int64")
+
+    return df_all
+
+
+
 @app.route("/insights")
 def insights():
     df = get_life_expectancy_data()
@@ -436,11 +487,11 @@ def insights():
     if mode == "Data_Clean":
         active_df = df[df["Data_Quality"] == "Clean"].copy()
         label = "Data_Clean"
-        subtitle = "Cleaned Data (After Cleansing)"
+        subtitle = "Data Filtered"
     else:
         active_df = df.copy()
         label = "Data"
-        subtitle = "Raw Data (Before Cleansing)"
+        subtitle = "Data Unfiltered"
 
     active_df["continent"] = active_df["country"].apply(get_continent)
     active_df = active_df[active_df["continent"].notna()]
@@ -477,13 +528,100 @@ def insights():
 
     plot_div = fig.to_html(full_html=False, config={"responsive": True})
 
+    # Homelessness chart
+    # ---------------------------------
+    homeless_data = load_homeless_data()
+
+    latest_year = homeless_data["Year"].max()
+
+    top_states = (
+        homeless_data[homeless_data["Year"] == latest_year]
+        .nlargest(10, "Overall Homeless")["State"]
+        .tolist()
+    )
+
+    highlight_colors = [
+        "#b22222", "#c62f27", "#d43d33", "#de4d3c", "#e76f51",
+        "#ec7c3a", "#f28e2b", "#f4a261", "#f6b27a", "#f8c49d"
+    ]
+
+    homeless_fig = go.Figure()
+
+    # 1. Plot all states in gray
+    for state in homeless_data["State"].unique():
+        df_state = homeless_data[homeless_data["State"] == state]
+
+        homeless_fig.add_trace(go.Scatter(
+            x=df_state["Year"],
+            y=df_state["Overall Homeless"],
+            mode="lines",
+            line=dict(color="gray", width=1),
+            opacity=0.25,
+            name=state,
+            showlegend=False,
+            hovertemplate=(
+                f"State: {state}<br>"
+                "Year: %{x}<br>"
+                "Overall Homeless: %{y:,}"
+                "<extra></extra>"
+            )
+        ))
+
+    # 2. Overlay top 10 states in color
+    for state, color in zip(top_states, highlight_colors):
+        df_state = homeless_data[homeless_data["State"] == state]
+
+        homeless_fig.add_trace(go.Scatter(
+            x=df_state["Year"],
+            y=df_state["Overall Homeless"],
+            mode="lines",
+            line=dict(color=color, width=2.5),
+            name=state,
+            showlegend=True,
+            hovertemplate=(
+                f"State: {state}<br>"
+                "Year: %{x}<br>"
+                "Overall Homeless: %{y:,}"
+                "<extra></extra>"
+            )
+        ))
+
+    homeless_fig.update_layout(
+        title="",
+        xaxis_title="Year",
+        yaxis_title="Overall Homeless",
+        showlegend=False,
+        template="plotly_white",
+        height=650
+    )
+
+    homeless_plot_div = homeless_fig.to_html(
+        full_html=False,
+        config={"responsive": True}
+    )
+
+
+    #-----
     return render_template(
         "insights.html",
         plot_div=plot_div,
+        homeless_plot_div=homeless_plot_div,
         label=label,
         mode=mode,
         subtitle=subtitle
     )
+
+@app.route("/cambodian")
+def cambodian():
+    df = get_life_expectancy_data()
+
+    cambodia_bad = df[
+        (df["country"] == "Cambodia") &
+        (df["Data_Quality"] != "Clean")
+    ].copy()
+    cambodia_bad = cambodia_bad.sort_values("year")
+    records = cambodia_bad.to_dict(orient="records")
+    return render_template("cambodian.html", records=records)
 
 if __name__ == "__main__":
     app.run(debug=True, port=5002)

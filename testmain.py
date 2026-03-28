@@ -1,109 +1,84 @@
-import requests
 import pandas as pd
+import matplotlib.pyplot as plt
+import numpy as np
+import os
 
-url = "https://api.worldbank.org/v2/country/all/indicator/SP.DYN.LE00.IN?format=json&per_page=20000"
+def load_homeless_data():
+    file_path = "static/files/2007-2024-PIT-Counts-by-State.xlsb"
+    data = pd.read_excel(file_path, sheet_name=None, engine="pyxlsb")
 
-response = requests.get(url)
-response.raise_for_status()
+    df_list = []
 
-data = response.json()
+    for year, sheet in data.items():
+        if year.isdigit():
+            sheet.columns = sheet.columns.str.strip()
 
-records = data[1]
+            temp = sheet[[
+                "State",
+                "Overall Homeless",
+                "Sheltered Total Homeless Individuals"
+            ]].copy()
 
-rows = []
-for item in records:
-    rows.append({
-        "country": item["country"]["value"],
-        "iso3": item["countryiso3code"],
-        "year": int(item["date"]) if item["date"] else None,
-        "lifeExp": item["value"]
-    })
+            temp = temp.rename(columns={
+                "Sheltered Total Homeless Individuals": "Sheltered Total"
+            })
 
-df = pd.DataFrame(rows)
+            temp["Year"] = int(year)
+            df_list.append(temp)
 
-df = df.dropna(subset=["lifeExp", "year"])
-df = df[df["iso3"] != ""]
+    df_all = pd.concat(df_list, ignore_index=True)
+    df_all = df_all[df_all["State"] != "Total"]
 
-africa_countries = [
-    "Algeria", "Angola", "Benin", "Botswana", "Burkina Faso",
-    "Burundi", "Cameroon", "Cape Verde", "Central African Republic",
-    "Chad", "Comoros", "Congo, Dem. Rep.", "Congo, Rep.",
-    "Cote d'Ivoire", "Djibouti", "Egypt", "Equatorial Guinea",
-    "Eritrea", "Eswatini", "Ethiopia", "Gabon", "Gambia",
-    "Ghana", "Guinea", "Guinea-Bissau", "Kenya", "Lesotho",
-    "Liberia", "Libya", "Madagascar", "Malawi", "Mali",
-    "Mauritania", "Mauritius", "Morocco", "Mozambique",
-    "Namibia", "Niger", "Nigeria", "Rwanda", "Sao Tome and Principe",
-    "Senegal", "Seychelles", "Sierra Leone", "Somalia",
-    "South Africa", "South Sudan", "Sudan", "Tanzania",
-    "Togo", "Tunisia", "Uganda", "Zambia", "Zimbabwe"
-]
+    df_all["Overall Homeless"] = pd.to_numeric(df_all["Overall Homeless"], errors="coerce")
+    df_all["Sheltered Total"] = pd.to_numeric(df_all["Sheltered Total"], errors="coerce")
 
-df_africa = df[df["country"].isin(africa_countries)]
-df_africa = df_africa.dropna(subset=["lifeExp"])
+    df_all = df_all.dropna().reset_index(drop=True)
 
-df_africa_avg = (
-    df_africa.groupby("year")["lifeExp"]
-    .mean()
-    .reset_index()
-    .sort_values("year")
+    df_all["Overall Homeless"] = df_all["Overall Homeless"].astype("int64")
+    df_all["Sheltered Total"] = df_all["Sheltered Total"].astype("int64")
+
+    return df_all
+
+
+data = load_homeless_data()
+
+plt.figure(figsize=(10, 6))
+
+# 1. Plot ALL states in gray
+for state in data["State"].unique():
+    df_state = data[data["State"] == state]
+
+    plt.plot(
+        df_state["Year"],
+        df_state["Overall Homeless"],
+        color="gray",
+        alpha=0.5,
+        linewidth=1
+    )
+
+# 2. Find top 10 states from latest year
+latest_year = data["Year"].max()
+
+top_states = (
+    data[data["Year"] == latest_year]
+    .nlargest(10, "Overall Homeless")["State"]
+    .tolist()
 )
 
-print(df_africa["country"].nunique())
-print(df_africa_avg.head())
-print(df_africa_avg.tail())
-print(df_africa_avg.shape)
-"""------------------"""
-asia_countries = [
-    "Afghanistan", "Armenia", "Azerbaijan", "Bahrain", "Bangladesh",
-    "Bhutan", "Brunei Darussalam", "Cambodia", "China", "Cyprus",
-    "Georgia", "India", "Indonesia", "Iran, Islamic Rep.", "Iraq",
-    "Israel", "Japan", "Jordan", "Kazakhstan", "Korea, Dem. People’s Rep.",
-    "Korea, Rep.", "Kuwait", "Kyrgyz Republic", "Lao PDR", "Lebanon",
-    "Malaysia", "Maldives", "Mongolia", "Myanmar", "Nepal", "Oman",
-    "Pakistan", "Philippines", "Qatar", "Saudi Arabia", "Singapore",
-    "Sri Lanka", "Syrian Arab Republic", "Tajikistan", "Thailand",
-    "Timor-Leste", "Turkiye", "Turkmenistan", "United Arab Emirates",
-    "Uzbekistan", "Viet Nam", "West Bank and Gaza", "Yemen, Rep."
-]
+# 3. Plot highlighted states again in orange → red
+colors = ["#b22222", "#d94841", "#e76f51", "#f28e2b", "#f4a261"]
 
-df_asia = df[df["country"].isin(asia_countries)]
-df_asia = df_asia.dropna(subset=["lifeExp"])
+for state, color in zip(top_states, colors):
+    df_state = data[data["State"] == state]
 
-df_asia_avg = (
-    df_asia.groupby("year")["lifeExp"]
-    .mean()
-    .reset_index()
-    .sort_values("year")
-)
+    plt.plot(
+        df_state["Year"],
+        df_state["Overall Homeless"],
+        color=color,
+        linewidth=1
+    )
 
-print(df_asia["country"].nunique())
-print(df_asia_avg.head())
-print(df_asia_avg.tail())
-print(df_asia_avg.shape)
-"""------------------"""
-
-
-"""------------------"""
-
-
-"""------------------"""
-
-
-"""------------------"""
-
-
-"""------------------"""
-
-
-
-
-
-print(df.head())
-print(df.shape)
-print(df.columns)
-
-print(type(data))
-print(len(data))
-print(data[1][0])
-
+plt.title("Homelessness by State Over Time")
+plt.xlabel("Year")
+plt.ylabel("Overall Homeless")
+plt.show()

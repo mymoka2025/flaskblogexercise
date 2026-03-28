@@ -10938,3 +10938,39 @@ header.masthead .post-heading .meta a {
 .legend-line.africa { background-color: orange; }
 .legend-line.americas { background-color: blue; }
 .legend-line.oceania { background-color: purple; }
+
+.insight-text a {
+    color: #0d6efd;
+    text-decoration: underline;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.insight-text a:hover {
+    color: #0a58ca;
+    text-decoration: none;
+}
+
+
+.post-content p {
+  margin-top: 0 !important;
+  margin-bottom: 0.45rem !important;
+}
+
+.post-content h1,
+.post-content h2,
+.post-content h3,
+.post-content h4 {
+  margin-top: 0.6rem !important;
+  margin-bottom: 0.25rem !important;
+}
+
+.post-content ul,
+.post-content ol {
+  margin-top: 0.15rem !important;
+  margin-bottom: 0.5rem !important;
+}
+
+.post-content li {
+  margin-bottom: 0.2rem !important;
+}

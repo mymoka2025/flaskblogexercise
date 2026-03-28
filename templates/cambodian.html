@@ -1,0 +1,43 @@
+{% include "header.html" %}
+
+<header class="masthead" style="background-image: url('{{ url_for('static', filename='assets/img/cover_2.png') }}')">
+    <div class="container position-relative px-4 px-lg-5">
+        <div class="row gx-4 gx-lg-5 justify-content-center">
+            <div class="col-md-10 col-lg-8 col-xl-7">
+                <div class="site-heading">
+                    <h1>Cambodia Removed Values</h1>
+                    <span class="subheading">Rows marked as not clean</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+
+<main class="container px-4 px-lg-5 my-5">
+    {% if records %}
+        <table class="table table-bordered table-striped">
+            <thead>
+                <tr>
+                    <th>Year</th>
+                    <th>Country</th>
+                    <th>Life Expectancy</th>
+                    <th>Data Quality</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in records %}
+                <tr>
+                    <td>{{ row.year }}</td>
+                    <td>{{ row.country }}</td>
+                    <td>{{ row.lifeExp }}</td>
+                    <td>{{ row.Data_Quality }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>No non-clean Cambodia rows found.</p>
+    {% endif %}
+</main>
+
+{% include "footer.html" %}
